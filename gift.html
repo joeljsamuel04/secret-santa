@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Secret Santa · Open your present</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:22px 16px;background:radial-gradient(circle at 30% 10%,#fff 1px,transparent 2px) 0 0/57px 83px,radial-gradient(circle,#ffffffbc 2px,transparent 3px) 0 0/93px 69px,linear-gradient(#94ceed,#e8f8ff 78%,#fff);color:#15384d;font:17px/1.5 system-ui,sans-serif}
+main{width:min(100%,480px);padding:clamp(20px,6vw,42px);background:#fff;border:1px solid #bedbea;box-shadow:0 20px 65px #23689126;border-radius:24px;text-align:center;overflow-wrap:anywhere}
+header{font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#286782;font-size:13px}
+h1,h2{font:700 clamp(30px,6vw,39px)/1.15 Georgia,serif;margin:18px 0}p{margin:12px 0}small{display:block;color:#436578;margin-top:20px;font-size:14px}
+button{display:block;margin:14px auto 0;border:0;background:none;font:inherit;cursor:pointer;color:white}button span{display:block;background:#105f87;border-radius:12px;padding:13px 24px;font-weight:650}button:hover span{background:#104568}
+svg{width:155px;display:block;margin:auto auto 18px}article{background:#eef8fd;border-radius:14px;padding:14px;margin-top:20px}#rules{white-space:pre-wrap}#facts{border-top:1px solid #bedbea;padding-top:14px} [hidden]{display:none!important}
+</style></head>
+<body><main><header>❄ &nbsp; Secret Santa &nbsp; ❄</header><h1 id="title">Your private gift</h1><p id="event">Open the complete link from your latest invitation email.</p>
+<button id="gift" hidden><svg viewBox="0 0 160 142" aria-hidden="true"><ellipse cx="80" cy="134" rx="68" ry="6" fill="#dcedf6"/><rect x="22" y="51" width="116" height="81" rx="6" fill="#ab243c"/><rect x="14" y="35" width="132" height="29" rx="5" fill="#d5394f"/><path d="M70 35h20v97H70z" fill="#ffcb72"/><path d="M80 35C42 -25 14 36 80 35C118 -25 146 36 80 35" stroke="#f5ad43" stroke-width="10" fill="none"/></svg><span>Open your present</span></button>
+<article hidden id="result" aria-live="polite"><p>You’re giving a gift to</p><h2 id="match"></h2><p id="facts"></p><p id="rules"></p></article><small>Keep your link and your match private.</small></main>
+<script>
+const el=id=>document.getElementById(id);
+window.onhashchange=()=>location.reload();
+(async()=>{
+ const part=location.hash.slice(1);
+ if(!part)return;
+ if(!/^v1\.[a-zA-Z0-9_-]{82,20000}$/.test(part))throw Error();
+ const str=part.slice(3).replace(/-/g,'+').replace(/_/g,'/');
+ const bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',bytes.slice(0,32),'AES-GCM',false,['decrypt']);
+ const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(32,44)},key,bytes.slice(44));
+ const [giver,recipient,event,theme,budget,rules]=JSON.parse(new TextDecoder().decode(clear));
+ el('title').textContent='Hi, '+giver+'!';
+ el('event').textContent=event;
+ el('gift').hidden=false;
+ el('gift').onclick=()=>{
+ el('gift').hidden=true;
+ el('match').textContent=recipient;
+ el('facts').textContent='Budget '+budget+' · '+theme;
+ el('rules').textContent=rules;
+ el('result').hidden=false;
+ };
+})().catch(()=>{el('event').textContent='This link is incomplete or damaged. Copy the full address from your email into Safari or Chrome, or ask the organizer to resend it.'});
+</script></body></html>
